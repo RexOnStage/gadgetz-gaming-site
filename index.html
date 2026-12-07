@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gadgetz Gaming Welten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Chakra+Petch:wght@600;700&family=Saira+Condensed:wght@600;700&family=Marcellus&family=Inter:wght@400;600&display=swap">
+<style>
+/* VOICE occasion: a gaming hub's front door, five moods to compare
+   IDEA a level-select screen: one painted overworld, three enterable places
+   PICTURE the owner's own rendered maps and interiors, camera zooms from map into the room
+   COLOUR each world fixes its own palette: dusk gold, neon teal/pink, sand/orange, daylight teal/gold (aether)
+   TYPE Cinzel / Chakra Petch / Saira Condensed for titles, Inter for text
+   LAYOUT laptop: scene full width, place panel slides in beside it; phone: scene, caption, panel, list stacked */
+:root{color-scheme:dark;--bg:#12151f;--bar:#181c28;--ink:#fbf3e4;--muted:#c9bfae;--acc:#f1b863;--line:#3d3a3a;--hf:"Cinzel",Georgia,serif}
+[data-world=cyberpunk]{--bg:#070b16;--bar:#0d1322;--ink:#eefcff;--muted:#a9c6d2;--acc:#5ff2e2;--line:#22394a;--hf:"Chakra Petch",system-ui,sans-serif}
+[data-world=shooter]{--bg:#1b1d17;--bar:#23261d;--ink:#fbf4e2;--muted:#d2c8ae;--acc:#ff9f4a;--line:#4a4a39;--hf:"Saira Condensed","Arial Narrow",sans-serif}
+/* aether is the one daylight world: light page, dark ink, teal accent (colours from the first version's style.css) */
+[data-world=aether]{color-scheme:light;--bg:#f7f5ed;--bar:#fffaf0;--ink:#213641;--muted:#465e67;--acc:#136c69;--line:#d6c69f;--hf:"Marcellus",Georgia,serif}
+[data-world=aether] .shade{background:linear-gradient(0deg,#092333e8,transparent 45%)}
+[data-world=aether] .cap{border-color:#e7c889}
+[data-world=aether] .cap h1{color:#fffaf0;text-shadow:0 2px 12px #163745}
+[data-world=aether] .cap p{color:#e7f2ef}
+/* zombies: night fog, warm amber and red light, condensed uppercase titles (colours from the zombies theme in the first version) */
+[data-world=zombies]{--bg:#151714;--bar:#1e211c;--ink:#fff3dc;--muted:#d3caaf;--acc:#ff9a87;--line:#666451;--hf:"Bahnschrift Condensed","Saira Condensed","Arial Narrow",sans-serif}
+[data-world=zombies] :is(h1,h2,h3){text-transform:uppercase;letter-spacing:.015em}
+[data-world=zombies] .cap h1{text-shadow:0 2px 12px #080a08}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;transition:background .4s}
+img{max-width:100%}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+h1,h2,h3{font-family:var(--hf);line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px max(3vw,16px);background:var(--bar);border-bottom:1px solid var(--line)}
+.brand{display:block;height:34px;width:auto}
+/* logo opens a dropdown: map, the world's four places, change world */
+.brandmenu{position:relative}
+.brand-btn{display:flex;align-items:center;gap:6px;min-height:44px;margin-left:-8px;padding:4px 8px;border:1px solid transparent;border-radius:10px;background:none}
+.brand-btn:hover,.brand-btn[aria-expanded=true]{border-color:var(--line);background:color-mix(in srgb,var(--acc) 10%,transparent)}
+.caret{color:var(--acc);font-size:14px;transition:transform .2s}
+[aria-expanded=true] .caret{transform:rotate(180deg)}
+.bmenu{position:absolute;z-index:20;top:calc(100% + 6px);left:-8px;min-width:240px;display:grid;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--bar);box-shadow:0 12px 32px #000a}
+.bmenu[hidden]{display:none}
+.bmenu button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:8px;background:none;text-align:left;font-size:15px}
+.bmenu button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--muted))}
+.bmenu button:hover,.bmenu button:focus-visible{background:color-mix(in srgb,var(--acc) 16%,transparent)}
+.bmenu hr{margin:6px 4px;border:0;border-top:1px solid var(--line)}
+.worlds{margin-left:auto;display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:10px}
+.worlds button{min-height:44px;padding:0 16px;border:0;border-radius:7px;background:none;color:var(--muted);font-size:15px}
+.worlds button[aria-pressed=true]{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--ink)}
+.worlds button:hover{color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);max-width:1680px;margin:auto}
+.view{position:relative}
+.scene{position:relative;aspect-ratio:16/9;overflow:hidden;background:#000}
+.scene img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#map{transform-origin:var(--ox,50%) var(--oy,50%);transition:transform .7s cubic-bezier(.5,0,.2,1),opacity .4s}
+/* themed reveal between map and room: the room image opens in the world's shape (clip-path transition, reverses on exit); .tx draws the moving edge while #scene has .moving */
+#room{opacity:0;transition:opacity .35s,clip-path .35s cubic-bezier(.3,0,.2,1),filter .35s}
+.zoomed #map{transform:scale(3)}
+.inside #room{opacity:1}
+.tx{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .1s}
+.moving .tx{opacity:1}
+/* each world moves only its own edge property, so a world switch never animates leftover geometry */
+.tx i{position:absolute;transition:left .35s cubic-bezier(.3,0,.2,1)}
+[data-world=shooter] .tx i{transition-property:top}
+[data-world=zombies] .tx i{transition-property:width}
+:is([data-world=fantasy],[data-world=cyberpunk],[data-world=shooter],[data-world=zombies]) #room{opacity:1}
+/* fantasy: double doors part from the middle and warm light floods in */
+[data-world=fantasy] #room{clip-path:inset(0 50%);filter:sepia(.5) brightness(1.5)}
+[data-world=fantasy] .inside #room{clip-path:inset(0);filter:none}
+[data-world=fantasy] .tx i{top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#ffe2b0;box-shadow:0 0 16px 5px #f1b863,0 0 48px 16px #f1b86355}
+[data-world=fantasy] .inside .tx i:first-child{left:0}
+[data-world=fantasy] .inside .tx i:last-child{left:100%}
+/* cyberpunk: a neon scan line wipes the room in */
+[data-world=cyberpunk] #room{clip-path:inset(0 100% 0 0);filter:hue-rotate(50deg) saturate(1.8)}
+[data-world=cyberpunk] .inside #room{clip-path:inset(0);filter:none}
+[data-world=cyberpunk] .tx i:first-child{top:0;bottom:0;left:0;width:3px;background:#5ff2e2;box-shadow:0 0 14px 4px #5ff2e2,0 0 40px 10px #ff4fd855}
+[data-world=cyberpunk] .inside .tx i:first-child{left:100%}
+[data-world=cyberpunk] .tx i:last-child{display:none}
+/* shooter: blast doors with hazard edges slide open up and down */
+[data-world=shooter] #room{clip-path:inset(50% 0);filter:brightness(.5)}
+[data-world=shooter] .inside #room{clip-path:inset(0);filter:none}
+[data-world=shooter] .tx i{left:0;right:0;top:50%;height:8px;margin-top:-4px;background:repeating-linear-gradient(45deg,#ff9f4a 0 10px,#1b1d17 10px 20px);box-shadow:0 0 12px #000c}
+[data-world=shooter] .inside .tx i:first-child{top:0}
+[data-world=shooter] .inside .tx i:last-child{top:100%}
+/* aether: the room fades in out of soft daylight */
+[data-world=aether] #room{filter:brightness(1.9) saturate(.6) blur(3px)}
+[data-world=aether] .inside #room{filter:none}
+[data-world=aether] .tx i{display:none}
+/* zombies: a steel iris ring opens from the centre (ring width 122% matches circle(75%) on the 16:9 scene) */
+[data-world=zombies] #room{clip-path:circle(0 at 50% 50%);filter:brightness(.4)}
+[data-world=zombies] .inside #room{clip-path:circle(75% at 50% 50%);filter:none}
+[data-world=zombies] .tx i:first-child{left:50%;top:50%;width:0;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;box-shadow:0 0 0 2px #ccdf9399,0 0 0 11px #3a3d35,0 0 0 13px #11120f,0 0 28px 13px #000b}
+[data-world=zombies] .inside .tx i:first-child{width:122%}
+[data-world=zombies] .tx i:last-child{display:none}
+.shade{position:absolute;inset:0;background:linear-gradient(0deg,#05070ce0,transparent 45%);pointer-events:none}
+.cap{position:absolute;left:max(3vw,16px);bottom:6%;max-width:min(60%,520px);padding:4px 0 4px 16px;border-left:3px solid var(--acc);transition:opacity .3s}
+.cap h1{font-size:clamp(26px,3.6vw,50px);text-shadow:0 2px 12px #000}
+.cap p{margin:6px 0 0;color:var(--muted);font-size:15px}
+/* pins keep the landmark look from the first version's style.css: glowing diamond above a squared label */
+:is(.pin,.rpin){position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px;min-height:44px;padding:0 14px 8px;border:0;background:none;font-weight:700;font-size:16px;white-space:nowrap;isolation:isolate;transition:transform .2s,opacity .3s}
+:is(.pin,.rpin)::before{content:"";width:14px;height:14px;border:2px solid var(--bg);outline:1px solid var(--c);background:var(--c);box-shadow:0 0 16px var(--c);transform:rotate(45deg)}
+:is(.pin,.rpin)::after{content:"";position:absolute;inset:18px 0 0;z-index:-1;border:1px solid var(--line);border-radius:6px;background:var(--bar);box-shadow:0 3px 12px #0008}
+:is(.pin,.rpin):hover{transform:translate(-50%,-50%) scale(1.06)}
+:is(.pin,.rpin):hover::after,:is(.pin,.rpin):focus-visible::after{border-color:var(--c)}
+[data-world=shooter] :is(.pin,.rpin)::before{transform:none}
+.zoomed .pin,.open .cap,.open .shade{opacity:0;pointer-events:none}
+/* room pins: one per topic, shown once the zoom has landed inside; click drops the topic text */
+#rpins{opacity:0;pointer-events:none;transition:opacity .3s}
+.inside #rpins{opacity:1;pointer-events:auto}
+/* the room pin itself opens: its label box widens, the heading grows and the text slides out underneath */
+.rpin{left:var(--x);transform:translate(-50%,-14px);transition:opacity .3s}
+.rpin:hover{transform:translate(-50%,-14px) scale(1.04)}
+.rpin .rb{display:grid;justify-items:center}
+.rpin .rt{transition:font-size .25s}
+.rpin .rd{display:grid;width:0;min-width:100%;grid-template-rows:0fr;margin-top:0;transition:grid-template-rows .3s,margin-top .3s}
+.rpin .rd>span{overflow:hidden;white-space:normal;text-align:left;font-weight:400;font-size:14px;line-height:1.45;color:var(--muted)}
+.rpin[aria-expanded=true]{z-index:3;width:min(300px,80%);left:clamp(150px,var(--x),calc(100% - 150px));transform:translate(-50%,-14px)}
+.rpin[aria-expanded=true]::after{border-color:var(--c)}
+.rpin[aria-expanded=true] .rt{font-size:20px;font-family:var(--hf)}
+.rpin[aria-expanded=true] .rb{align-self:stretch}
+.rpin[aria-expanded=true] .rd{grid-template-rows:1fr;margin-top:6px}
+/* phones: the scene is short, so the open pin moves to the top edge and spans the width */
+@media(max-width:700px){.rpin[aria-expanded=true]{left:50%;top:4px!important;margin:0!important;width:calc(100% - 12px);transform:translate(-50%,0)}.rpin[aria-expanded=true] .rt{font-size:15px}.rpin .rd>span{font-size:13px}}
+.panel{display:none;padding:clamp(20px,3vw,40px);background:var(--bar);border-left:1px solid var(--line)}
+.open .panel{display:block}
+.back{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);font-size:15px}
+.back:hover{color:var(--ink)}
+.cat{margin:22px 0 4px;color:var(--pc);font-weight:600;font-size:15px}
+.panel h2{font-size:clamp(30px,3.2vw,44px)}
+.menu{display:grid;gap:8px;margin:22px 0 0}
+.menu button{display:grid;gap:2px;text-align:left;min-height:56px;padding:12px 16px;border:1px solid var(--line);border-radius:10px;background:none}
+.menu button span{color:var(--muted);font-size:15px}
+.menu button:hover,.menu button[aria-pressed=true]{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 12%,transparent)}
+.band{padding:clamp(28px,4vw,56px) max(3vw,16px);max-width:1680px;margin:auto}
+.band>h2{font-size:clamp(26px,3vw,38px);margin-bottom:18px}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.card{display:grid;grid-template-rows:auto 1fr;padding:0;overflow:hidden;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--bar)}
+.card img{aspect-ratio:16/9;width:100%;object-fit:cover;transition:transform .4s}
+.card div{display:grid;gap:4px;align-content:start;padding:16px 18px 18px}
+.card h3{font-size:24px}
+.card small{color:var(--c);font-size:14px;font-weight:600}
+.card ul{margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:15px}
+.card:hover{border-color:var(--c)}
+.card:hover img{transform:scale(1.04)}
+footer{padding:22px max(3vw,16px);border-top:1px solid var(--line);color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px}
+.pick{width:min(1100px,calc(100% - 32px));max-height:calc(100% - 32px);padding:clamp(20px,3vw,36px);border:1px solid #3a3a44;border-radius:16px;background:#0f1118;color:#f6f1e6}
+.pick::backdrop{background:#03040acc;backdrop-filter:blur(6px)}
+.pick h2{font-family:Inter,system-ui,sans-serif;font-size:clamp(26px,3vw,38px);letter-spacing:-.02em}
+.pick>p{margin:8px 0 22px;color:#b9b4a8}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:1000px){.opts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.opt{display:grid;grid-template-rows:auto 1fr;padding:0;overflow:hidden;text-align:left;border:2px solid #2c2c36;border-radius:12px;background:#171a24;transition:border-color .2s,transform .2s}
+.opt .thumb{position:relative;aspect-ratio:16/9;overflow:hidden}
+.opt .thumb img{width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.opt .thumb span{position:absolute;inset:auto 10px 10px auto;padding:2px 10px;border-radius:999px;background:#05070cc0;font-size:13px}
+.opt div:last-child{padding:14px 16px 16px}
+.opt h3{font-family:var(--f);font-size:26px;color:var(--a)}
+.opt p{margin:6px 0 0;color:#b9b4a8;font-size:15px}
+.opt:hover,.opt:focus-visible{border-color:color-mix(in srgb,var(--a) 60%,#2c2c36);transform:translateY(-3px)}
+.opt:hover .thumb img{transform:scale(1.08)}
+.opt[aria-pressed=true]{border-color:var(--a);background:color-mix(in srgb,var(--a) 12%,#171a24);box-shadow:0 0 0 3px color-mix(in srgb,var(--a) 35%,transparent)}
+.opt .thumb::after{content:"✓";position:absolute;top:10px;left:10px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--a);color:#0f1118;font-weight:700;opacity:0;transform:scale(.6);transition:.2s}
+.opt[aria-pressed=true] .thumb::after{opacity:1;transform:none}
+.pick footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:20px;padding:0;border:0}
+.pick small{color:#8f8a80;font-size:14px}
+.go{min-height:48px;padding:0 24px;border:0;border-radius:10px;background:var(--a,#3a3a44);color:#0f1118;font-weight:600;font-size:16px;transition:background .2s,opacity .2s}
+.go:disabled{background:#2c2c36;color:#8f8a80;cursor:not-allowed}
+.shop-btn{min-height:44px;padding:0 18px;border:1px solid var(--acc);border-radius:10px;background:color-mix(in srgb,var(--acc) 14%,transparent);font-weight:600;font-size:15px}
+.shop-btn:hover{background:color-mix(in srgb,var(--acc) 26%,transparent)}
+.wares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:22px}
+.ware{display:grid;grid-template-rows:auto 1fr;overflow:hidden;border:1px solid var(--line);border-radius:12px;background:var(--bar)}
+.ware .look{aspect-ratio:4/3;background:#c9c7c4}
+.ware .look img{display:block;width:100%;height:100%;object-fit:cover}
+.mopts{grid-column:1/-1;display:grid;gap:10px}
+.mopts div{display:flex;flex-wrap:wrap;gap:6px}
+.mopts button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font-size:14px;font-weight:600}
+.mopts button[aria-pressed=true]{border-color:var(--acc);color:var(--ink);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+.mopts .sw{display:flex;align-items:center;gap:8px;padding-left:8px}
+.mopts .sw::before{content:"";width:20px;height:20px;border-radius:50%;border:1px solid #fff4;background:linear-gradient(135deg,var(--b) 55%,var(--a) 55%)}
+/* the zombie style is a limited special: red outline plus a SPECIAL tag */
+.mopts [data-style=zombie]{display:inline-flex;align-items:center;gap:8px;border-color:#e0453c;color:#ffb4aa}
+.mopts [data-style=zombie]::after{content:"Special";padding:2px 7px;border-radius:999px;background:#e0453c;color:#fff;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.mopts [data-style=zombie][aria-pressed=true]{border-color:#e0453c;color:#fff;background:color-mix(in srgb,#e0453c 28%,transparent)}
+.ware .info{display:grid;gap:2px 10px;align-items:baseline}
+.ware .info{grid-template-columns:1fr;padding:12px}
+.ware h3{font-size:19px}
+.ware b{color:var(--acc)}
+.ware p{grid-column:1/-1;margin:0;color:var(--muted);font-size:14px}
+.ware button{grid-column:1/-1;margin-top:10px;min-height:44px;border:1px solid var(--line);border-radius:8px;background:none;font-weight:600}
+.ware button:hover,.ware button[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,transparent)}
+/* shop: no map zoom, the panel becomes a full-width storefront */
+.stage.open.shopping{grid-template-columns:minmax(0,1fr)}
+.shopping .view{display:none}
+.shopping .panel{width:100%;max-width:1100px;margin:auto;border:0}
+.shopping .wares{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.shopping .wares{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.shopping .ware h3{font-size:22px}
+@media(max-width:700px){.shopping .wares{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.shopping .ware h3{font-size:18px}}
+.note{grid-column:1/-1;margin:16px 0 0;color:var(--muted);font-size:14px}
+@media(max-width:700px){.ware p{display:none}.shop-btn{order:1;margin-left:auto}.worlds{order:2;margin-left:0}}
+@media(max-width:700px){.opts{grid-template-columns:minmax(0,1fr)}.opt{grid-template-columns:120px minmax(0,1fr);grid-template-rows:none}.opt .thumb{aspect-ratio:auto;height:100%}.opt .thumb span{display:none}.opt h3{font-size:22px}}
+@media(min-width:901px){.stage.open{grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr)}}
+@media(max-width:900px){.panel{border-left:0;border-top:1px solid var(--line)}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){:is(.pin,.rpin){font-size:13px;min-height:34px;gap:8px;padding:0 9px 5px}:is(.pin,.rpin)::before{width:10px;height:10px}:is(.pin,.rpin)::after{inset:13px 0 0}.cap{position:static;max-width:none;margin:16px;}.shade{display:none}.cards{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){[data-world=aether] .cap h1{color:var(--ink);text-shadow:none}[data-world=aether] .cap p{color:var(--muted)}.worlds button{padding:0 9px;font-size:14px}}
+/* five worlds no longer fit one row on phones: 3 + 2 grid, as in the first version */
+@media(max-width:520px){.worlds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}.worlds button{padding:0 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body data-world="fantasy">
+<header class="top">
+  <div class="brandmenu">
+    <button class="brand-btn" id="brand-btn" aria-expanded="false" aria-controls="brand-menu"><img class="brand" id="logo" src="logo-fantasy.png" alt="Gadgetz Gaming" width="600" height="133"><span class="caret" aria-hidden="true">▾</span></button>
+    <div class="bmenu" id="brand-menu" hidden></div>
+  </div>
+  <nav class="worlds" aria-label="Welt wählen">
+    <button data-w="fantasy">Fantasy</button><button data-w="cyberpunk">Cyberpunk</button><button data-w="shooter">Shooter</button><button data-w="aether">Ätherinseln</button><button data-w="zombies">Zombies</button>
+  </nav>
+  <button class="shop-btn" id="shop-open">Shop</button>
+</header>
+<main>
+  <section class="stage" id="stage">
+    <div class="view">
+      <div class="scene" id="scene">
+        <img id="map" src="art/fantasy-map.jpg" alt="" width="1440" height="810" fetchpriority="high">
+        <img id="room" alt="">
+        <div class="shade"></div>
+        <div id="pins"></div>
+        <div id="rpins"></div>
+        <div class="tx" aria-hidden="true"><i></i><i></i></div>
+      </div>
+      <div class="cap"><h1 id="wt">Die Gadgetz-Stadt</h1><p>Wähle einen Ort, um hineinzugehen.</p></div>
+    </div>
+    <aside class="panel" id="panel" aria-live="polite">
+      <button class="back" id="back">← Zurück zur Karte</button>
+      <p class="cat" id="pcat"></p>
+      <h2 id="ptitle"></h2>
+      <div class="menu" id="menu"></div>
+    </aside>
+  </section>
+  <section class="band"><h2>Alle Orte</h2><div class="cards" id="cards"></div></section>
+</main>
+<dialog class="pick" id="pick" aria-labelledby="pick-t">
+  <h2 id="pick-t">Welcher Stil gefällt dir?</h2>
+  <p>Wähle deine Welt. Du kannst sie oben jederzeit wechseln.</p>
+  <div class="opts">
+    <button class="opt" aria-pressed="false" data-w="fantasy" style="--a:#f1b863;--f:Cinzel,Georgia,serif"><div class="thumb"><img src="art/fantasy-map.jpg" alt=""><span>Werkstatt · Taverne · Arena</span></div><div><h3>Fantasy</h3><p>Mittelalterstadt zur blauen Stunde, Fackeln und Fachwerk.</p></div></button>
+    <button class="opt" aria-pressed="false" data-w="cyberpunk" style="--a:#5ff2e2;--f:'Chakra Petch',sans-serif"><div class="thumb"><img src="art/cyberpunk-map.jpg" alt=""><span>Mod-Garage · Lounge · E-Sport-Dom</span></div><div><h3>Cyberpunk</h3><p>Neonviertel bei Nacht, Regen und Leuchtreklame.</p></div></button>
+    <button class="opt" aria-pressed="false" data-w="shooter" style="--a:#ff9f4a;--f:'Saira Condensed',sans-serif"><div class="thumb"><img src="art/shooter-map.jpg" alt=""><span>Lagerhalle · Briefing · Arena</span></div><div><h3>Shooter</h3><p>Einsatzgelände an der Küste im Abendlicht.</p></div></button>
+    <button class="opt" aria-pressed="false" data-w="aether" style="--a:#65d8df;--f:Marcellus,Georgia,serif"><div class="thumb"><img src="art/aether-map.jpg" alt=""><span>Schmiede · Gildenhalle · Arena</span></div><div><h3>Ätherinseln</h3><p>Schwebende Inseln über den Wolken, Kristalle und Gold.</p></div></button>
+    <button class="opt" aria-pressed="false" data-w="zombies" style="--a:#ff9a87;--f:'Saira Condensed',sans-serif"><div class="thumb"><img src="art/zombies-map.jpg" alt=""><span>Funkposten · Schutzbunker · Gleishalle</span></div><div><h3>Zombies</h3><p>Sperrzone 13: Bahngelände im Nachtnebel, Bunker und Funkmast.</p></div></button>
+  </div>
+  <footer><small>Deine Wahl wird in diesem Browser gespeichert.</small><button class="go" id="go" disabled>Stil auswählen</button></footer>
+</dialog>
+<footer><span>Gadgetz Gaming · Theme-Test, alle Menüinhalte sind Beispiele.</span><span>Esc führt zurück zur Karte.</span></footer>
+<script>
+{
+const H='Gaming-Setups|Ideen für Schreibtisch, Monitor und Beleuchtung.;Gear-Checks|Tests zu Maus, Tastatur und Headset.;Upgrade-Guides|Tipps für dein nächstes Hardware-Upgrade.';
+const C=f=>`${f}|Finde Mitspieler für deine nächste Runde.;Community-Abende|Gemeinsame Gaming-Abende entdecken.;Discord|Treffpunkt für die Gadgetz-Community.`;
+const E=h=>`Turniere|Kommende Turniere und Anmeldung.;Event-Kalender|Termine für die nächsten Events.;Highlights|${h}`;
+const P=(w,id,name,cat,tint,x,y,img,alt,items)=>({id,name,cat,tint,x,y,img:`art/${w}-${img}.jpg`,alt,items:items.split(';').map(s=>s.split('|'))});
+// shop place: no zoom, the map hides and the wares fill the stage (.shopping)
+const S=(id,name,tint,x,y,def)=>({id,name,cat:'Shop',tint,x,y,shop:true,def,thumb:`merch/tshirt-${def}.jpg`,items:[['T-Shirts & Hoodies'],['Caps, Shorts & Socken'],['Mousepads']]});
+const W={
+ fantasy:{t:'Die Gadgetz-Stadt',alt:'Fantasy-Stadt zur blauen Stunde mit Schmiede, Gasthaus und steinerner Arena',places:[
+  P('fantasy','werkstatt','Werkstatt','Hardware','#a9d8ce',24.5,51,'forge','Schmiede mit Werkbänken, Werkzeugen und blau leuchtendem Fenster',H),
+  P('fantasy','taverne','Taverne','Community','#f5d399',50.5,47,'tavern','Taverne mit Holzbänken, Kerzen und offenem Kamin',C('Spielersuche')),
+  P('fantasy','arena','Arena','Events','#e7a9a2',81,51,'arena','Fackelbeleuchteter Torbogen mit Blick in die steinerne Arena',E('Clips und Rückblicke aus der Arena.')),
+  S('markt','Marktstand','#f1b863',63,64,'apricot-blaugrau')]},
+ cyberpunk:{t:'Neonviertel',alt:'Nächtliches Cyberpunk-Viertel mit türkiser Garage, Neon-Lounge und violettem E-Sport-Dom',places:[
+  P('cyberpunk','mod-garage','Mod-Garage','Hardware','#68fff1',19,44,'forge','Mod-Garage mit Werkbank, Monitoren und Türkislicht',H),
+  P('cyberpunk','neon-lounge','Neon-Lounge','Community','#ff93df',52,40,'tavern','Neon-Lounge mit leuchtender Theke und Panoramafenstern',C('Spielersuche')),
+  P('cyberpunk','e-sport-dom','E-Sport-Dom','Events','#bc9eff',83,44,'arena','Violett erleuchteter E-Sport-Dom mit Gaming-Stationen',E('Clips und Rückblicke aus dem E-Sport-Dom.')),
+  S('merch-store','Merch-Store','#9dff6a',42,66,'neon-anthrazit')]},
+ shooter:{t:'Einsatzgelände',alt:'Küstengelände mit Logistikhalle, Briefinggebäude und Container-Parcours',places:[
+  P('shooter','lagerhalle','Lagerhalle','Hardware','#dfc999',23.5,47,'forge','Logistikhalle mit offenen Toren, Spinden und Werkbank',H),
+  P('shooter','briefing','Briefing','Community','#e7dcb1',50,42,'tavern','Briefingraum mit beleuchtetem Konferenztisch',C('Squad-Suche')),
+  P('shooter','trainingsarena','Trainingsarena','Events','#ffb66c',83.5,49,'arena','Trainingsarena aus Containern mit Treppen und Flutlicht',E('Clips und Rückblicke von den Community-Matches.')),
+  S('depot','Ausrüstungsdepot','#ff9f4a',70,70,'orange-schwarz')]},
+ aether:{t:'Die Ätherinseln',alt:'Drei schwebende Inseln mit weiß-goldenen Bauwerken, Kristallbrücken und Wasserfällen über den Wolken',places:[
+  P('aether','kristallschmiede','Kristallschmiede','Hardware','#65d8df',24.5,45,'forge','Helle Kristallschmiede mit Werkbank und schwebenden türkisfarbenen Kristallen',H),
+  P('aether','gildenhalle','Gildenhalle','Community','#e9c477',52,44,'hall','Goldverzierte Gildenhalle mit offenem Blick auf die Wolken',C('Spielersuche')),
+  P('aether','himmelsarena','Himmelsarena','Events','#8fcbef',83,44.5,'arena','Offene Arena mit hohen weißen Pfeilern und blauen Bannern über den Wolken',E('Clips und Rückblicke aus der Himmelsarena.')),
+  S('himmelsbasar','Himmelsbasar','#14a39a',47,62,'tuerkis-creme')]},
+ zombies:{t:'Sperrzone 13',alt:'Verlassenes Bahngelände im Nachtnebel. Zwischen Funkposten, Schutzbunker und Gleishalle zeichnen sich untote Gestalten ab.',places:[
+  P('zombies','funkposten','Funkposten','Website & Streaming','#ffc183',22.7,44,'radio','Verlassener Funkposten mit bernsteinfarben beleuchteten Anzeigen und einem Mikrofon','Streaming-Team|Zum Projekt gehört ein eigenes Streaming-Team, das Gaming auch vor die Kamera bringt.;Website|Auf der Gadgetz-Karte findest du die Bereiche des Projekts. Jede Welt zeigt dir denselben Inhalt in einer anderen Umgebung.'),
+  P('zombies','schutzbunker','Schutzbunker','Community','#ff9888',51,44,'bunker','Betonbunker mit roter Notbeleuchtung, vernageltem Fenster und einem Tisch','Lokaler Gaming-Club|Gadgetz Gaming bringt Menschen zusammen, die vor Ort gemeinsam spielen und sich über Games austauschen wollen.;Jugendförderung|Die Förderung junger Menschen gehört zu Gadgetz Gaming. Gemeinsames Gaming bietet Raum, sich auszuprobieren und Teamarbeit zu lernen.'),
+  P('zombies','gleishalle','Gleishalle','E-Sport','#ccdf93',84,48,'depot','Nasse Schienen und ein Güterwagen im grünen Dunst einer verlassenen Gleishalle','E-Sport-Team|Gadgetz Gaming hat ein eigenes E-Sport-Team. Hier geht es um Gaming als gemeinsamen Wettkampf.;Was ist E-Sport?|Im E-Sport treten Spielerinnen und Spieler in Videospielen gegeneinander an. In Teamspielen kommt es darauf an, sich abzusprechen und Aufgaben zu verteilen.'),
+  S('nachschub','Nachschublager','#ccdf93',64,74,'sperrzone-13')]}
+};
+const $=id=>document.getElementById(id);
+const stage=$('stage'),scene=$('scene'),map=$('map'),room=$('room'),pins=$('pins'),rpins=$('rpins'),menu=$('menu');
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+let cur,timer;
+const KEY='gadgetz-world';
+const saved=()=>{try{const v=localStorage.getItem(KEY);return W[v]?v:null}catch{return null}};
+
+// preload interiors so the zoom never lands on an empty frame
+for(const w of Object.values(W))for(const p of w.places)if(p.img)new Image().src=p.img;
+for(const k in W)new Image().src=`logo-${k}.png`;
+
+function render(world){
+  cur=world;const w=W[world];
+  document.body.dataset.world=world;$('logo').src=`logo-${world}.png`;
+  for(const b of document.querySelectorAll('.worlds button'))b.setAttribute('aria-pressed',b.dataset.w===world);
+  map.src=`art/${world}-map.jpg`;map.alt=w.alt;
+  $('wt').textContent=w.t;
+  pins.innerHTML=w.places.map(p=>`<button class="pin" data-id="${p.id}" style="--c:${p.tint};left:${p.x}%;top:${p.y}%">${p.name}</button>`).join('');
+  $('brand-menu').innerHTML='<button>Zur Karte</button>'+w.places.map(p=>`<button data-id="${p.id}" style="--c:${p.tint}">${p.name}</button>`).join('')+'<hr><button data-pick="1">Welt wechseln …</button>';
+  $('cards').innerHTML=w.places.map(p=>`<button class="card" data-id="${p.id}" style="--c:${p.tint}"><img src="${p.img||p.thumb}" alt="" loading="lazy"><div><small>${p.cat}</small><h3>${p.name}</h3><ul>${p.items.map(i=>`<li>${i[0]}</li>`).join('')}</ul></div></button>`).join('');
+}
+function openPlace(p){
+  clearTimeout(timer);
+  stage.classList.add('open');stage.classList.toggle('shopping',!!p.shop);
+  stage.style.setProperty('--pc',p.tint);
+  map.style.setProperty('--ox',p.x+'%');map.style.setProperty('--oy',p.y+'%');
+  $('pcat').textContent=p.cat;$('ptitle').textContent=p.name;
+  menu.className=p.shop?'wares':'menu';
+  if(p.shop){if(shopWorld!==cur){shopWorld=cur;shopV=p.def}renderShop()}
+  else menu.innerHTML=p.items.map(([l,d])=>`<button aria-pressed="false"><b>${l}</b><span>${d}</span></button>`).join('');
+  if(p.shop){renderRoomPins(p);scene.classList.remove('inside');return}
+  scene.classList.add('zoomed');
+  room.src=p.img;room.alt=p.alt;renderRoomPins(p);
+  // the room opens in the world's shape (CSS) once the zoom is under way
+  timer=setTimeout(()=>{move();scene.classList.add('inside')},reduce.matches?0:250);
+}
+// .moving shows the themed edge (.tx) while the room opens or closes
+function move(){scene.classList.add('moving');clearTimeout(move.t);move.t=setTimeout(()=>scene.classList.remove('moving'),380)}
+// room pins sit on a fitting object in each interior ([x,y] in % of the 16:9 scene, one per topic in menu order); y stays <= 58 because an open pin grows downward
+const RP={
+  'fantasy-werkstatt':[[48,52],[86,38],[13,48]],        // Setups: workbench under the window · Gear: tool wall · Upgrades: forge fire
+  'fantasy-taverne':[[20,56],[68,50],[12,32]],          // Spielersuche: long candle table · Abende: fireplace · Discord: barrel shelf
+  'fantasy-arena':[[50,56],[12,40],[80,28]],            // Turniere: arena floor through the gate · Kalender: left banner · Highlights: right lantern
+  'cyberpunk-mod-garage':[[86,42],[66,52],[25,46]],     // Setups: monitors · Gear: workbench with engine · Upgrades: car on the lift
+  'cyberpunk-neon-lounge':[[20,56],[52,48],[88,44]],    // Spielersuche: lamp table · Abende: sofas · Discord: bar
+  'cyberpunk-e-sport-dom':[[50,46],[28,32],[72,32]],    // Turniere: stage · Kalender and Highlights: the big screens left and right
+  'shooter-lagerhalle':[[78,52],[38,46],[15,40]],       // Setups: bench with lamp · Gear: equipment crates · Upgrades: lockers
+  'shooter-briefing':[[50,58],[28,24],[78,24]],         // Squad-Suche: briefing table · Abende and Discord: wall screens
+  'shooter-trainingsarena':[[55,52],[33,22],[88,42]],   // Turniere: yard with cover · Kalender: stair tower · Highlights: container
+  'aether-kristallschmiede':[[50,48],[16,58],[80,42]],  // Setups: brass lamp bench · Gear: crystal tray · Upgrades: crystal shelf
+  'aether-gildenhalle':[[50,58],[80,38],[18,30]],       // Spielersuche: round table · Abende: open arches · Discord: banners
+  'aether-himmelsarena':[[55,56],[18,30],[82,30]],      // Turniere: arena floor · Kalender and Highlights: the two wings
+  'zombies-funkposten':[[43,53],[56,30]],               // Streaming-Team: microphone · Website: monitors
+  'zombies-schutzbunker':[[58,56],[28,50]],             // Gaming-Club: table with mugs · Jugendförderung: chairs
+  'zombies-gleishalle':[[82,42],[52,48]]                // E-Sport-Team: freight wagon · Was ist E-Sport: figures in the fog
+};
+function renderRoomPins(p){
+  if(p.shop){rpins.innerHTML='';return}
+  const n=p.items.length,pos=RP[cur+'-'+p.id];
+  rpins.innerHTML=p.items.map(([l,d],i)=>{
+    const [x,y]=pos?.[i]||[(i+1)/(n+1)*100,n>1&&i%2?58:40];
+    return `<button class="rpin" aria-expanded="false" data-i="${i}" style="--c:${p.tint};--x:${x}%;top:${y}%"><span class="rb"><span class="rt">${l}</span><span class="rd"><span>${d}</span></span></span></button>`}).join('');
+  fitPins();
+}
+// narrow images (phones): nudge closed room pins back inside the image and apart from each other; wide images keep the exact anchors
+function fitPins(){
+  const ps=[...rpins.querySelectorAll('.rpin')],off=ps.map(()=>[0,0]),G=6;
+  const put=()=>ps.forEach((p,i)=>{p.style.marginLeft=off[i][0]?off[i][0]+'px':'';p.style.marginTop=off[i][1]?off[i][1]+'px':''});
+  put();
+  const S=scene.getBoundingClientRect();
+  for(let pass=0;pass<8;pass++){
+    const R=ps.map(p=>p.getBoundingClientRect());let moved=0;
+    R.forEach((r,i)=>{
+      const dx=Math.max(0,S.left+G-r.left)-Math.max(0,r.right-S.right+G),dy=Math.max(0,S.top+G-r.top)-Math.max(0,r.bottom-S.bottom+G);
+      if(dx||dy){off[i][0]+=dx;off[i][1]+=dy;moved=1}});
+    R.forEach((a,i)=>R.forEach((b,j)=>{
+      if(j<=i)return;
+      const ox=Math.min(a.right,b.right)-Math.max(a.left,b.left)+G,oy=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)+G;
+      if(ox<=0||oy<=0)return;moved=1;
+      const [k,m]=ox<oy?(a.left<b.left?[i,j]:[j,i]):(a.top<b.top?[i,j]:[j,i]),ax=ox<oy?0:1,d=(ox<oy?ox:oy)/2;
+      off[k][ax]-=d;off[m][ax]+=d}));
+    if(!moved)break;put()}
+}
+addEventListener('resize',()=>{if(rpins.children.length)fitPins()});
+function showTopic(i){
+  for(const b of rpins.querySelectorAll('.rpin'))b.setAttribute('aria-expanded',+b.dataset.i===i);
+  [...menu.children].forEach((x,k)=>x.setAttribute('aria-pressed',k===i));
+}
+rpins.addEventListener('click',e=>{const b=e.target.closest('.rpin');if(b)showTopic(b.getAttribute('aria-expanded')==='true'?-1:+b.dataset.i)});
+function closePlace(){
+  clearTimeout(timer);if(scene.classList.contains('inside'))move();
+  stage.classList.remove('open','shopping');scene.classList.remove('inside','zoomed');
+}
+function route(){
+  const [world,...rest]=location.hash.slice(1).split('-'),id=rest.join('-');
+  const wk=W[world]?world:(saved()||'fantasy');
+  if(wk!==cur){try{localStorage.setItem(KEY,wk)}catch{}scene.classList.remove('zoomed','inside');render(wk)}
+  const p=W[wk].places.find(q=>q.id===id);
+  p?openPlace(p):closePlace();
+}
+const go=h=>{if(location.hash!=='#'+h)location.hash=h;else route()};
+document.querySelector('.worlds').addEventListener('click',e=>{const b=e.target.closest('button');if(b)go(b.dataset.w)});
+document.addEventListener('click',e=>{const b=e.target.closest('.pin,.card');if(!b)return;go(cur+'-'+b.dataset.id);if(b.classList.contains('card'))stage.scrollIntoView({behavior:reduce.matches?'auto':'smooth'});setTimeout(()=>$('back').focus({preventScroll:true}),reduce.matches?0:500)});
+menu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.key){marked.has(b.dataset.key)?marked.delete(b.dataset.key):marked.add(b.dataset.key);return renderShop()}
+  if(b.dataset.v){shopV=b.dataset.v;return renderShop()}
+  if(b.dataset.style){const now=V.find(v=>v[0]===shopV);shopV=(V.find(v=>v[1]===b.dataset.style&&v[2]===now[2])||V.find(v=>v[1]===b.dataset.style))[0];return renderShop()}
+  showTopic([...menu.children].indexOf(b))});
+$('back').addEventListener('click',()=>go(cur));
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;
+  if(!bMenu.hidden){toggleMenu(false);return bBtn.focus()}
+  if(stage.classList.contains('open'))go(cur)});
+addEventListener('hashchange',route);
+// Merch from the owner's mockups (merch/<product>-<variant>.jpg). shortcut: prices are placeholders, nothing is ordered
+const STYLES={gg:'GG-Logo',spiel:'SPIEL MIT.',zombie:'Zombie'};
+// [id, style, series, base colour, swatch base, swatch accent]
+const V=[['orange-schwarz','gg','Orange','Schwarz','#111','#ff6a1a'],['orange-creme','spiel','Orange','Creme','#efe6d4','#ff6a1a'],
+ ['neon-anthrazit','gg','Neongrün','Anthrazit','#4a4c52','#c8ff1a'],['neon-weiss','spiel','Neongrün','Weiß','#fff','#c8ff1a'],
+ ['apricot-blaugrau','gg','Apricot','Dunkelblaugrau','#1e2633','#f6a85c'],['apricot-creme','spiel','Apricot','Creme','#efe6d4','#f6a85c'],
+ ['tuerkis-navy','gg','Türkis','Dunkelblau','#14283a','#14a39a'],['tuerkis-creme','spiel','Türkis','Creme','#efe6d4','#14a39a'],
+ // Sperrzone 13: merch series of the zombies world, palette from its merch handoff
+ ['sperrzone-13','zombie','Sperrzone 13','Olivschwarz','#151714','#ccdf93']];
+// optional 5th field: ware exists only in that style; special-only pieces lead their style, bunker pieces first
+const WARES=[
+ ['tshirt-bunker','T-Shirt Bunker-Rückenprint','Kleines GG vorn, großer Bunker-Print hinten.','29,90 €','zombie'],
+ ['hoodie-bunker','Hoodie Bunker-Print','Washed Look, Bunker-Motiv vorn, 13 am Ärmel.','54,90 €','zombie'],
+ ['mousepad-bunker','Deskmat Bunker-Panorama','Bunker und Gleishalle im Nebel, extrabreit.','34,90 €','zombie'],
+ ['cap-washed','Cap Washed','Gesticktes GG-Logo, verwaschener Stoff.','22,90 €','zombie'],
+ ['shorts-13','Sportshorts 13','Oliv-Seitenstreifen, 13 am Bein.','32,90 €','zombie'],
+ ['socken-schwarz','Sportsocken Schwarz','Ein Paar, grüner Bund, GG-Logo.','9,90 €','zombie'],
+ ['tshirt','T-Shirt','Weiter Schnitt, Motiv auf der Brust.','24,90 €'],
+ ['hoodie','Hoodie','Mit Kapuze und Kängurutasche.','49,90 €'],
+ ['cap','Cap','Bestickt, verstellbar.','19,90 €'],
+ ['shorts','Sportshorts','Mit Kordelzug und Seitentaschen.','29,90 €'],
+ ['socken','Sportsocken','Ein Paar, gerippter Schaft.','9,90 €'],
+ ['mousepad','Mousepad','Breites Desk-Mat-Format.','29,90 €']];
+let shopV,shopWorld;const marked=new Set();
+function renderShop(){
+  const v=V.find(x=>x[0]===shopV);
+  menu.innerHTML=`<div class="mopts"><div role="group" aria-label="Stil">${Object.entries(STYLES).map(([k,l])=>`<button data-style="${k}" aria-pressed="${k===v[1]}">${l}</button>`).join('')}</div>
+    <div role="group" aria-label="Farbe">${V.filter(x=>x[1]===v[1]).map(x=>`<button class="sw" data-v="${x[0]}" aria-pressed="${x===v}" style="--b:${x[4]};--a:${x[5]}">${x[2]} · ${x[3]}</button>`).join('')}</div></div>`
+   +WARES.filter(w=>!w[4]||w[4]===v[1]).map(([id,n,d,pr])=>{const k=`${id}-${v[0]}`,on=marked.has(k);return `<article class="ware"><div class="look"><img src="merch/${k}.jpg" alt="${n} ${STYLES[v[1]]}, ${v[3]} mit ${v[2]}"></div><div class="info"><h3>${n}</h3><b>${pr}</b><p>${d}</p><button data-key="${k}" aria-pressed="${on}">${on?'Vorgemerkt ✓':'Vormerken'}</button></div></article>`}).join('')
+   +'<p class="note">Beispiel-Shop: Bilder sind Vorschau-Mockups, Preise sind Platzhalter, es wird nichts bestellt.</p>';
+}
+$('shop-open').addEventListener('click',()=>{go(cur+'-'+W[cur].places.find(p=>p.shop).id);stage.scrollIntoView({behavior:reduce.matches?'auto':'smooth'})});
+const bBtn=$('brand-btn'),bMenu=$('brand-menu');
+function toggleMenu(open){bMenu.hidden=!open;bBtn.setAttribute('aria-expanded',open);if(open)bMenu.querySelector('button').focus()}
+bBtn.addEventListener('click',()=>toggleMenu(bMenu.hidden));
+document.addEventListener('click',e=>{if(!bMenu.hidden&&!e.target.closest('.brandmenu'))toggleMenu(false)});
+bMenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;toggleMenu(false);
+  if(b.dataset.pick){pick.querySelector(`.opt[data-w=${cur}]`).click();return pick.showModal()}
+  go(b.dataset.id?cur+'-'+b.dataset.id:cur);stage.scrollIntoView({behavior:reduce.matches?'auto':'smooth'})});
+const pick=$('pick');
+const goBtn=$('go');let choice;
+pick.addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;choice=b.dataset.w;
+  for(const o of pick.querySelectorAll('.opt'))o.setAttribute('aria-pressed',o===b);
+  goBtn.disabled=false;goBtn.style.setProperty('--a',b.style.getPropertyValue('--a'));goBtn.textContent=`Mit ${b.querySelector('h3').textContent} starten`});
+goBtn.addEventListener('click',()=>{if(!choice)return;pick.close();go(choice)});
+// no choice made (Esc) on the first visit: don't remember anything, ask again next visit
+pick.addEventListener('cancel',()=>{if(first)try{localStorage.removeItem(KEY)}catch{}});
+// first visit: no saved world and no deep link, so ask before showing a world
+const first=!saved()&&!W[location.hash.slice(1).split('-')[0]];
+route();
+if(first){try{localStorage.removeItem(KEY)}catch{}pick.showModal()}
+}
+</script>
+</body>
+</html>
